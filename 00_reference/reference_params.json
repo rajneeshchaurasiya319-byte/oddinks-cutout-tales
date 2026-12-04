@@ -1,0 +1,49 @@
+{
+  "palette": {
+    "shadow_hex": "#181514",
+    "midtone_hex": "#725C47",
+    "highlight_hex": "#D0B1A0",
+    "skin_lit_hex": "#D9975D",
+    "skin_shadow_hex": "#241012",
+    "warm_light_hex": "#F8F3CC",
+    "cool_light_hex": "#303F59"
+  },
+  "lighting": {
+    "mean_brightness": 54.33,
+    "shadow_coverage_pct": 59.36,
+    "glow_half_max_radius_px_1080p": 87.0,
+    "bg_gaussian_blur_px": 8.0
+  },
+  "line_and_proportions_1080p": {
+    "outline_p10_px": 2.99,
+    "outline_median_px": 8.88,
+    "outline_p90_px": 11.61,
+    "head_to_body_ratio": "1 : 4.2 (head ~24% of full standing height)"
+  },
+  "camera_and_pacing": {
+    "total_cuts": 17,
+    "shot_durations_s": [
+      2.8,
+      3.0,
+      0.7,
+      1.0,
+      0.7,
+      0.6,
+      4.2,
+      3.0,
+      3.6,
+      3.2,
+      5.8,
+      5.8,
+      3.1,
+      3.8,
+      7.6,
+      3.9,
+      2.3,
+      0.7
+    ],
+    "avg_shot_duration_s": 3.1,
+    "min_shot_s": 0.6,
+    "max_shot_s": 7.6
+  }
+}

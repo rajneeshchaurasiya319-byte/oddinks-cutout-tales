@@ -1,0 +1,14 @@
+*.mp4
+*.m4a
+*.mp3
+*.wav
+*.bgra
+*.jpg
+*.png
+__pycache__/
+*.pyc
+qa_sheets/
+02_ferrari_loan_v1/
+02_ferrari_loan_v2/
+funny_sfx/
+renders/

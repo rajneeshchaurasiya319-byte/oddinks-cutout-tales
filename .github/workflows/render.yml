@@ -1,0 +1,144 @@
+name: Parallel Episode Render (20 Runners)
+
+on:
+  workflow_dispatch:
+    inputs:
+      script_path:
+        description: "Episode Python script path (must support chunk & audio CLI modes)"
+        required: true
+        default: "akhiri_signal_full.py"
+      duration_sec:
+        description: "Total episode duration in seconds"
+        required: true
+        default: "496.0"
+      output_name:
+        description: "Final output filename (without .mp4)"
+        required: true
+        default: "Episode_v2"
+
+jobs:
+  preflight_and_audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps & fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config python3-dev libraqm-dev fonts-noto-core fonts-noto-extra
+          python3 -m pip install --quiet pycairo pillow numpy
+
+      - name: Time-budget guard (30-frame benchmark < 12 min/chunk)
+        env:
+          PYTHONPATH: ${{ github.workspace }}/skill_scripts
+        run: |
+          python3 - << 'EOF'
+          import time, subprocess
+          t0 = time.time()
+          subprocess.run(["python3", "${{ inputs.script_path }}", "chunk", "0", "0.0", "1.25", "/tmp/bench.mp4"], check=True)
+          elapsed = time.time() - t0
+          sec_per_frame = elapsed / 30.0
+          dur = float("${{ inputs.duration_sec }}")
+          frames_per_chunk = (dur * 24.0) / 20.0
+          est_min = (frames_per_chunk * sec_per_frame) / 60.0
+          print(f"Benchmark: {sec_per_frame:.3f}s/frame | Est chunk time: {est_min:.2f} min")
+          assert est_min < 12.0, f"Estimated chunk time {est_min:.2f}m exceeds 12m budget!"
+          EOF
+
+      - name: Build -14 LUFS broadcast audio
+        env:
+          PYTHONPATH: ${{ github.workspace }}/skill_scripts
+        run: |
+          python3 "${{ inputs.script_path }}" audio final_audio.m4a
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: episode-audio
+          path: final_audio.m4a
+
+  render_chunks:
+    needs: preflight_and_audio
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system deps & fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libcairo2-dev pkg-config python3-dev libraqm-dev fonts-noto-core fonts-noto-extra
+          python3 -m pip install --quiet pycairo pillow numpy
+
+      - name: Render chunk ${{ matrix.chunk }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}/skill_scripts
+        run: |
+          python3 - << 'EOF'
+          import subprocess
+          c = int("${{ matrix.chunk }}")
+          dur = float("${{ inputs.duration_sec }}")
+          t0 = c * (dur / 20.0)
+          t1 = (c + 1) * (dur / 20.0)
+          out = f"chunk_{c:02d}.mp4"
+          subprocess.run(["python3", "${{ inputs.script_path }}", "chunk", str(c), f"{t0:.4f}", f"{t1:.4f}", out], check=True)
+          EOF
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: chunk_*.mp4
+
+  merge_and_qa:
+    needs: [preflight_and_audio, render_chunks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install ffmpeg & Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --quiet pillow
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Merge 20 chunks + mux -14 LUFS audio
+        run: |
+          python3 - << 'EOF'
+          import glob, os, subprocess
+          chunks = sorted(glob.glob("artifacts/chunk-*/chunk_*.mp4"))
+          assert len(chunks) == 20, f"Expected 20 chunks, got {len(chunks)}"
+          with open("concat.txt", "w") as f:
+              for p in chunks:
+                  f.write(f"file '{os.path.abspath(p)}'\n")
+          subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", "concat.txt", "-c", "copy", "merged_video.mp4"], check=True)
+          dur = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", "merged_video.mp4"], text=True).strip()
+          out_mp4 = "${{ inputs.output_name }}.mp4"
+          subprocess.run([
+              "ffmpeg", "-y", "-v", "error",
+              "-i", "merged_video.mp4",
+              "-i", "artifacts/episode-audio/final_audio.m4a",
+              "-map", "0:v:0", "-map", "1:a:0",
+              "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+              "-af", f"apad=whole_dur={dur}",
+              "-t", dur, out_mp4
+          ], check=True)
+          EOF
+
+      - name: Generate 0.5s QA contact sheets
+        run: |
+          mkdir -p qa_sheets
+          ffmpeg -y -v error -i "${{ inputs.output_name }}.mp4" -vf "fps=2,scale=480:270,tile=4x4" "qa_sheets/sheet_%03d.jpg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-episode-and-qa
+          path: |
+            ${{ inputs.output_name }}.mp4
+            qa_sheets/sheet_*.jpg
