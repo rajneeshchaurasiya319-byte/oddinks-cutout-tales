@@ -2,6 +2,7 @@
 !03_versions/**/*.mp4
 *.m4a
 *.mp3
+!02_workspace/assets/*.mp3
 *.wav
 *.bgra
 *.jpg
