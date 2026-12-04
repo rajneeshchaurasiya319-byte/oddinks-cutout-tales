@@ -1,0 +1,13 @@
+VERSION: V1 (Baseline Monolithic Engine)
+Video: V1.mp4 (1920x1080, 24fps, 16.0s slice 18s-34s from Akhiri_Signal_Part1_Full.mp4)
+Measured Numbers (20-frame comparison vs Reference):
+- Average brightness: 32.83 / 255
+- Shadow coverage (Y < 50): 88.61%
+- Crushed black (Y < 20): 50.83%
+- Color saturation (HSV S): 44.15%
+- Contrast (RMS std dev): 35.39
+- Outline thickness variation (CV): 29.33%
+Known V1 Issues:
+- Floating HUD stamps ("4 TRACKS CLEAR"), speech bubbles, solid black subtitle boxes
+- Harsh 100%-opacity cyan rim strips
+- Over-crushed shadows (88.61%)

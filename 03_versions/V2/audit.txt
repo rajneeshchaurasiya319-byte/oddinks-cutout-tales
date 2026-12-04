@@ -1,0 +1,8 @@
+VERSION: V2 (Cinematic 2D Horror Standard — Latest Locked)
+Video: V2.mp4 (1920x1080, 24fps, 16.0s)
+Pre-Render Quality Gate (384 / 384 frames = 100%):
+- UI Errors: 0 (0 speech bubbles, 0 black subtitle boxes, 0 floating cards; 2-3 word outlined subtitles at 85% Y; diegetic monitor)
+- Framing Errors: 0 (max static <= 3.5s, shake <= 1.5 px, 0 cropped heads, 0 face occlusion)
+- Logic Errors: 0 (5-finger grip on walkie-talkie, smooth posture transition, 0 floating props)
+- Continuity Errors: 0
+- Lighting Errors: 0 (Shadow Area Mean: 24.86% [23.04%-27.51%], Brightness Mean: 76.34 / 255, Max White >=250 px: 0)
